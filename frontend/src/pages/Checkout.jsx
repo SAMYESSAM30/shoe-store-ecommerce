@@ -1,26 +1,37 @@
-import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
+import { Formik, Form, Field, ErrorMessage } from 'formik'
+import * as Yup from 'yup'
 import axios from 'axios'
 import { useCart } from '../context/CartContext'
 import { useAuth } from '../context/AuthContext'
 import { toast } from 'react-hot-toast'
 
+const checkoutSchema = Yup.object().shape({
+  fullName: Yup.string()
+    .min(3, 'الاسم يجب أن يكون 3 أحرف على الأقل')
+    .required('الاسم الكامل مطلوب'),
+  phone: Yup.string()
+    .matches(/^01[0-2,5]{1}[0-9]{8}$/, 'رقم الهاتف غير صحيح')
+    .required('رقم الهاتف مطلوب'),
+  address: Yup.string()
+    .min(10, 'العنوان يجب أن يكون 10 أحرف على الأقل')
+    .required('العنوان مطلوب'),
+  city: Yup.string()
+    .required('المدينة مطلوبة'),
+  governorate: Yup.string()
+    .required('المحافظة مطلوبة'),
+  postalCode: Yup.string(),
+  landmark: Yup.string(),
+  paymentMethod: Yup.string()
+    .oneOf(['cash', 'card', 'wallet'], 'طريقة الدفع غير صحيحة')
+    .required('طريقة الدفع مطلوبة')
+})
+
 const Checkout = () => {
   const { cartItems, getCartTotal, clearCart } = useCart()
   const { user } = useAuth()
   const navigate = useNavigate()
-  const [loading, setLoading] = useState(false)
-  const [shippingAddress, setShippingAddress] = useState({
-    fullName: user?.name || '',
-    phone: user?.phone || '',
-    address: '',
-    city: '',
-    governorate: '',
-    postalCode: '',
-    landmark: ''
-  })
-  const [paymentMethod, setPaymentMethod] = useState('cash')
 
   const governorates = [
     'القاهرة', 'الجيزة', 'الإسكندرية', 'الدقهلية', 'البحيرة',
@@ -30,9 +41,7 @@ const Checkout = () => {
     'جنوب سيناء', 'السويس', 'الإسماعيلية', 'بورسعيد', 'دمياط'
   ]
 
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-    
+  const handleSubmit = async (values) => {
     if (!user) {
       toast.error('يرجى تسجيل الدخول أولاً')
       navigate('/login')
@@ -44,8 +53,6 @@ const Checkout = () => {
       navigate('/cart')
       return
     }
-
-    setLoading(true)
 
     try {
       const orderItems = cartItems.map(item => ({
@@ -60,19 +67,25 @@ const Checkout = () => {
 
       const orderData = {
         orderItems,
-        shippingAddress,
-        paymentMethod,
+        shippingAddress: {
+          fullName: values.fullName,
+          phone: values.phone,
+          address: values.address,
+          city: values.city,
+          governorate: values.governorate,
+          postalCode: values.postalCode,
+          landmark: values.landmark
+        },
+        paymentMethod: values.paymentMethod,
         itemsPrice: getCartTotal(),
         shippingPrice: 50,
-        taxPrice: getCartTotal() * 0.14, // 14% tax
+        taxPrice: getCartTotal() * 0.14,
         totalPrice: getCartTotal() + 50 + (getCartTotal() * 0.14)
       }
 
       const { data } = await axios.post('/api/orders', orderData)
 
-      if (paymentMethod === 'card' || paymentMethod === 'wallet') {
-        // In a real app, you would integrate with payment gateway here
-        // For now, we'll just mark as paid
+      if (values.paymentMethod === 'card' || values.paymentMethod === 'wallet') {
         await axios.put(`/api/orders/${data._id}/pay`, {
           paymentResult: {
             id: 'mock_payment_id',
@@ -88,8 +101,6 @@ const Checkout = () => {
     } catch (error) {
       console.error('Error creating order:', error)
       toast.error(error.response?.data?.message || 'فشل إنشاء الطلب')
-    } finally {
-      setLoading(false)
     }
   }
 
@@ -103,141 +114,145 @@ const Checkout = () => {
       <h1 className="text-3xl font-bold mb-8">إتمام الشراء</h1>
 
       <div className="grid md:grid-cols-3 gap-8">
-        {/* Checkout Form */}
         <div className="md:col-span-2">
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Shipping Address */}
-            <div className="bg-white rounded-lg shadow-md p-6">
-              <h2 className="text-xl font-bold mb-4">عنوان الشحن</h2>
-              <div className="grid md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-semibold mb-2">الاسم الكامل *</label>
-                  <input
-                    type="text"
-                    required
-                    value={shippingAddress.fullName}
-                    onChange={(e) => setShippingAddress({ ...shippingAddress, fullName: e.target.value })}
-                    className="w-full px-4 py-2 border rounded-lg"
-                  />
+          <Formik
+            initialValues={{
+              fullName: user?.name || '',
+              phone: user?.phone || '',
+              address: '',
+              city: '',
+              governorate: '',
+              postalCode: '',
+              landmark: '',
+              paymentMethod: 'cash'
+            }}
+            validationSchema={checkoutSchema}
+            onSubmit={handleSubmit}
+          >
+            {({ isSubmitting, values }) => (
+              <Form className="space-y-6">
+                <div className="bg-white rounded-lg shadow-md p-6">
+                  <h2 className="text-xl font-bold mb-4">عنوان الشحن</h2>
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-semibold mb-2">الاسم الكامل *</label>
+                      <Field
+                        type="text"
+                        name="fullName"
+                        className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
+                      />
+                      <ErrorMessage name="fullName" component="div" className="text-red-500 text-sm mt-1" />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold mb-2">رقم الهاتف *</label>
+                      <Field
+                        type="tel"
+                        name="phone"
+                        className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
+                      />
+                      <ErrorMessage name="phone" component="div" className="text-red-500 text-sm mt-1" />
+                    </div>
+                    <div className="md:col-span-2">
+                      <label className="block text-sm font-semibold mb-2">العنوان *</label>
+                      <Field
+                        type="text"
+                        name="address"
+                        className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
+                      />
+                      <ErrorMessage name="address" component="div" className="text-red-500 text-sm mt-1" />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold mb-2">المدينة *</label>
+                      <Field
+                        type="text"
+                        name="city"
+                        className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
+                      />
+                      <ErrorMessage name="city" component="div" className="text-red-500 text-sm mt-1" />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold mb-2">المحافظة *</label>
+                      <Field
+                        as="select"
+                        name="governorate"
+                        className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
+                      >
+                        <option value="">اختر المحافظة</option>
+                        {governorates.map(gov => (
+                          <option key={gov} value={gov}>{gov}</option>
+                        ))}
+                      </Field>
+                      <ErrorMessage name="governorate" component="div" className="text-red-500 text-sm mt-1" />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold mb-2">الرمز البريدي</label>
+                      <Field
+                        type="text"
+                        name="postalCode"
+                        className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
+                      />
+                      <ErrorMessage name="postalCode" component="div" className="text-red-500 text-sm mt-1" />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-semibold mb-2">معلم بارز</label>
+                      <Field
+                        type="text"
+                        name="landmark"
+                        className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
+                      />
+                      <ErrorMessage name="landmark" component="div" className="text-red-500 text-sm mt-1" />
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-sm font-semibold mb-2">رقم الهاتف *</label>
-                  <input
-                    type="tel"
-                    required
-                    value={shippingAddress.phone}
-                    onChange={(e) => setShippingAddress({ ...shippingAddress, phone: e.target.value })}
-                    className="w-full px-4 py-2 border rounded-lg"
-                  />
-                </div>
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-semibold mb-2">العنوان *</label>
-                  <input
-                    type="text"
-                    required
-                    value={shippingAddress.address}
-                    onChange={(e) => setShippingAddress({ ...shippingAddress, address: e.target.value })}
-                    className="w-full px-4 py-2 border rounded-lg"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold mb-2">المدينة *</label>
-                  <input
-                    type="text"
-                    required
-                    value={shippingAddress.city}
-                    onChange={(e) => setShippingAddress({ ...shippingAddress, city: e.target.value })}
-                    className="w-full px-4 py-2 border rounded-lg"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold mb-2">المحافظة *</label>
-                  <select
-                    required
-                    value={shippingAddress.governorate}
-                    onChange={(e) => setShippingAddress({ ...shippingAddress, governorate: e.target.value })}
-                    className="w-full px-4 py-2 border rounded-lg"
-                  >
-                    <option value="">اختر المحافظة</option>
-                    {governorates.map(gov => (
-                      <option key={gov} value={gov}>{gov}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold mb-2">الرمز البريدي</label>
-                  <input
-                    type="text"
-                    value={shippingAddress.postalCode}
-                    onChange={(e) => setShippingAddress({ ...shippingAddress, postalCode: e.target.value })}
-                    className="w-full px-4 py-2 border rounded-lg"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold mb-2">معلم بارز</label>
-                  <input
-                    type="text"
-                    value={shippingAddress.landmark}
-                    onChange={(e) => setShippingAddress({ ...shippingAddress, landmark: e.target.value })}
-                    className="w-full px-4 py-2 border rounded-lg"
-                  />
-                </div>
-              </div>
-            </div>
 
-            {/* Payment Method */}
-            <div className="bg-white rounded-lg shadow-md p-6">
-              <h2 className="text-xl font-bold mb-4">طريقة الدفع</h2>
-              <div className="space-y-3">
-                <label className="flex items-center p-4 border-2 rounded-lg cursor-pointer hover:bg-gray-50">
-                  <input
-                    type="radio"
-                    name="payment"
-                    value="cash"
-                    checked={paymentMethod === 'cash'}
-                    onChange={(e) => setPaymentMethod(e.target.value)}
-                    className="ml-2"
-                  />
-                  <span className="font-semibold">الدفع عند الاستلام</span>
-                </label>
-                <label className="flex items-center p-4 border-2 rounded-lg cursor-pointer hover:bg-gray-50">
-                  <input
-                    type="radio"
-                    name="payment"
-                    value="card"
-                    checked={paymentMethod === 'card'}
-                    onChange={(e) => setPaymentMethod(e.target.value)}
-                    className="ml-2"
-                  />
-                  <span className="font-semibold">بطاقة ائتمانية</span>
-                </label>
-                <label className="flex items-center p-4 border-2 rounded-lg cursor-pointer hover:bg-gray-50">
-                  <input
-                    type="radio"
-                    name="payment"
-                    value="wallet"
-                    checked={paymentMethod === 'wallet'}
-                    onChange={(e) => setPaymentMethod(e.target.value)}
-                    className="ml-2"
-                  />
-                  <span className="font-semibold">محفظة إلكترونية</span>
-                </label>
-              </div>
-            </div>
+                <div className="bg-white rounded-lg shadow-md p-6">
+                  <h2 className="text-xl font-bold mb-4">طريقة الدفع</h2>
+                  <div className="space-y-3" role="group" aria-labelledby="payment-method-group">
+                    <label className="flex items-center p-4 border-2 rounded-lg cursor-pointer hover:bg-gray-50">
+                      <Field
+                        type="radio"
+                        name="paymentMethod"
+                        value="cash"
+                        className="ml-2"
+                      />
+                      <span className="font-semibold">الدفع عند الاستلام</span>
+                    </label>
+                    <label className="flex items-center p-4 border-2 rounded-lg cursor-pointer hover:bg-gray-50">
+                      <Field
+                        type="radio"
+                        name="paymentMethod"
+                        value="card"
+                        className="ml-2"
+                      />
+                      <span className="font-semibold">بطاقة ائتمانية</span>
+                    </label>
+                    <label className="flex items-center p-4 border-2 rounded-lg cursor-pointer hover:bg-gray-50">
+                      <Field
+                        type="radio"
+                        name="paymentMethod"
+                        value="wallet"
+                        className="ml-2"
+                      />
+                      <span className="font-semibold">محفظة إلكترونية</span>
+                    </label>
+                  </div>
+                  <ErrorMessage name="paymentMethod" component="div" className="text-red-500 text-sm mt-2" />
+                </div>
 
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              type="submit"
-              disabled={loading}
-              className="w-full px-6 py-3 bg-primary-600 text-white rounded-lg font-semibold hover:bg-primary-700 disabled:opacity-50"
-            >
-              {loading ? 'جاري المعالجة...' : 'تأكيد الطلب'}
-            </motion.button>
-          </form>
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="w-full px-6 py-3 bg-primary-600 text-white rounded-lg font-semibold hover:bg-primary-700 disabled:opacity-50"
+                >
+                  {isSubmitting ? 'جاري المعالجة...' : 'تأكيد الطلب'}
+                </motion.button>
+              </Form>
+            )}
+          </Formik>
         </div>
 
-        {/* Order Summary */}
         <div className="md:col-span-1">
           <motion.div
             initial={{ opacity: 0, x: 20 }}
@@ -290,4 +305,3 @@ const Checkout = () => {
 }
 
 export default Checkout
-

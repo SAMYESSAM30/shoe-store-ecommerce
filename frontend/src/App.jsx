@@ -13,6 +13,7 @@ import Profile from './pages/Profile'
 import Orders from './pages/Orders'
 import { CartProvider } from './context/CartContext'
 import { AuthProvider } from './context/AuthContext'
+import ChatWidget from './components/ChatWidget'
 
 function App() {
   return (
@@ -35,6 +36,7 @@ function App() {
               </Routes>
             </main>
             <Footer />
+            <ChatWidget />
             <Toaster position="top-center" />
           </div>
         </Router>

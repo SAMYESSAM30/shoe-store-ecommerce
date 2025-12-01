@@ -14,6 +14,18 @@ import userRoutes from './routes/userRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
 import analyticsRoutes from './routes/analyticsRoutes.js';
+import discountRoutes from './routes/discountRoutes.js';
+import settingsRoutes from './routes/settingsRoutes.js';
+import bulkActionsRoutes from './routes/bulkActionsRoutes.js';
+import reviewRoutes from './routes/reviewRoutes.js';
+import activityRoutes from './routes/activityRoutes.js';
+import searchRoutes from './routes/searchRoutes.js';
+import trackingRoutes from './routes/trackingRoutes.js';
+import seoRoutes from './routes/seoRoutes.js';
+import backupRoutes from './routes/backupRoutes.js';
+import comparisonRoutes from './routes/comparisonRoutes.js';
+import chatRoutes from './routes/chatRoutes.js';
+import languageRoutes from './routes/languageRoutes.js';
 
 dotenv.config();
 
@@ -50,6 +62,18 @@ app.use('/api/users', userRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/analytics', analyticsRoutes);
+app.use('/api/discounts', discountRoutes);
+app.use('/api/settings', settingsRoutes);
+app.use('/api/bulk', bulkActionsRoutes);
+app.use('/api/reviews', reviewRoutes);
+app.use('/api/activity', activityRoutes);
+app.use('/api/search', searchRoutes);
+app.use('/api/tracking', trackingRoutes);
+app.use('/api/seo', seoRoutes);
+app.use('/api/backup', backupRoutes);
+app.use('/api/compare', comparisonRoutes);
+app.use('/api/chat', chatRoutes);
+app.use('/api/language', languageRoutes);
 
 // Health Check
 app.get('/api/health', (req, res) => {

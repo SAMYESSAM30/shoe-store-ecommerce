@@ -66,7 +66,86 @@ router.get('/', async (req, res) => {
   }
 });
 
+// Get products as cards (simplified format for cards display) - MUST be before /:id
+router.get('/cards/list', async (req, res) => {
+  try {
+    const {
+      category,
+      brand,
+      featured,
+      newArrival,
+      bestSeller,
+      limit = 20
+    } = req.query;
+
+    const query = {};
+    if (category) query.category = category;
+    if (brand) query.brand = brand;
+    if (featured === 'true') query.featured = true;
+    if (newArrival === 'true') query.newArrival = true;
+    if (bestSeller === 'true') query.bestSeller = true;
+
+    const products = await Product.find(query)
+      .populate('category', 'name nameAr')
+      .populate('brand', 'name nameAr logo')
+      .select('name nameAr price originalPrice discount images brand category featured newArrival bestSeller rating numReviews')
+      .limit(Number(limit))
+      .sort('-createdAt');
+
+    // Format products for card display
+    const cards = products.map(product => ({
+      id: product._id,
+      name: product.nameAr || product.name,
+      brand: product.brand?.nameAr || product.brand?.name,
+      price: product.price,
+      originalPrice: product.originalPrice || product.price,
+      discount: product.discount || 0,
+      finalPrice: product.discount > 0 
+        ? product.price * (1 - product.discount / 100)
+        : product.price,
+      image: product.images[0] || '',
+      images: product.images || [],
+      featured: product.featured,
+      newArrival: product.newArrival,
+      bestSeller: product.bestSeller,
+      rating: product.rating,
+      numReviews: product.numReviews,
+      category: product.category?.nameAr || product.category?.name
+    }));
+
+    res.json({
+      success: true,
+      count: cards.length,
+      cards
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
 // Get single product
+router.get('/:id', async (req, res) => {
+  try {
+    const product = await Product.findById(req.params.id)
+      .populate('category', 'name nameAr')
+      .populate('brand', 'name nameAr logo')
+      .populate('reviews.user', 'name avatar');
+
+    if (!product) {
+      return res.status(404).json({ message: 'Product not found' });
+    }
+
+    // Increment views
+    product.views += 1;
+    await product.save();
+
+    res.json(product);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// Get single product - MUST be after /cards/list
 router.get('/:id', async (req, res) => {
   try {
     const product = await Product.findById(req.params.id)
@@ -130,4 +209,3 @@ router.delete('/:id', protect, admin, async (req, res) => {
 });
 
 export default router;
-

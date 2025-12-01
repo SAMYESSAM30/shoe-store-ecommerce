@@ -93,6 +93,11 @@ const orderSchema = new mongoose.Schema({
     enum: ['pending', 'processing', 'shipped', 'delivered', 'cancelled'],
     default: 'pending'
   },
+  statusHistory: [{
+    status: String,
+    date: Date,
+    description: String
+  }],
   trackingNumber: String,
   notes: String
 }, {

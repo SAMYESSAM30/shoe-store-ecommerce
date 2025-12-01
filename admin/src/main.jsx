@@ -1,21 +1,18 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import axios from 'axios'
+import { Provider } from 'react-redux'
+import { PersistGate } from 'redux-persist/integration/react'
 import App from './App.jsx'
 import './index.css'
-
-// Configure axios baseURL
-// In development, Vite proxy handles /api routes
-// In production/preview, we need to specify the backend URL
-const isProduction = import.meta.env.PROD
-const isPreview = window.location.port === '4174' || window.location.port === '4173'
-if (isProduction || isPreview) {
-  axios.defaults.baseURL = 'http://localhost:5001'
-}
+import { store, persistor } from './store/store'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <App />
+    <Provider store={store}>
+      <PersistGate loading={<div className="flex items-center justify-center h-screen">جاري التحميل...</div>} persistor={persistor}>
+        <App />
+      </PersistGate>
+    </Provider>
   </React.StrictMode>,
 )
 
