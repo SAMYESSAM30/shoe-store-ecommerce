@@ -27,59 +27,81 @@ const ProductCard = ({ product }) => {
     ? product.price * (1 - product.discount / 100)
     : product.price
 
+  const savings = product.discount > 0 
+    ? (product.price - finalPrice).toFixed(2)
+    : 0
+
   return (
     <Link to={`/product/${product._id}`}>
       <motion.div
-        whileHover={{ y: -5 }}
-        className="bg-white rounded-lg shadow-md overflow-hidden group cursor-pointer"
+        whileHover={{ y: -8, scale: 1.02 }}
+        className="bg-white rounded-xl shadow-lg overflow-hidden group cursor-pointer border border-gray-100"
       >
-        <div className="relative overflow-hidden">
+        <div className="relative overflow-hidden bg-gray-50">
           <img
             src={product.images[0] || '/placeholder-shoe.jpg'}
             alt={product.nameAr}
-            className="w-full h-64 object-cover group-hover:scale-110 transition-transform duration-300"
+            className="w-full h-72 object-cover group-hover:scale-110 transition-transform duration-500"
           />
           {product.discount > 0 && (
-            <div className="absolute top-2 right-2 bg-red-500 text-white px-2 py-1 rounded text-sm font-bold">
-              -{product.discount}%
+            <div className="absolute top-3 right-3 bg-red-600 text-white px-3 py-1 rounded-full text-sm font-bold shadow-lg animate-pulse">
+              🔥 -{product.discount}%
             </div>
           )}
           {product.newArrival && (
-            <div className="absolute top-2 left-2 bg-green-500 text-white px-2 py-1 rounded text-sm font-bold">
+            <div className="absolute top-3 left-3 bg-green-600 text-white px-3 py-1 rounded-full text-sm font-bold shadow-lg">
               جديد
             </div>
           )}
-          <div className="absolute bottom-2 left-2 flex space-x-2 space-x-reverse opacity-0 group-hover:opacity-100 transition-opacity">
+          {product.bestSeller && (
+            <div className="absolute top-3 left-3 bg-orange-600 text-white px-3 py-1 rounded-full text-sm font-bold shadow-lg">
+              الأكثر مبيعاً
+            </div>
+          )}
+          <div className="absolute bottom-3 left-3 flex space-x-2 space-x-reverse opacity-0 group-hover:opacity-100 transition-opacity">
             <motion.button
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
-              className="bg-white p-2 rounded-full shadow-lg"
+              className="bg-white p-3 rounded-full shadow-xl hover:bg-primary-50 transition"
               onClick={handleAddToCart}
             >
-              <FiShoppingCart className="text-primary-600" />
+              <FiShoppingCart className="text-primary-600" size={20} />
             </motion.button>
           </div>
         </div>
-        <div className="p-4">
-          <p className="text-sm text-gray-500 mb-1">{product.brand?.nameAr || product.brand?.name}</p>
-          <h3 className="font-semibold text-gray-900 mb-2 line-clamp-2">{product.nameAr}</h3>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2 space-x-reverse">
-              {product.discount > 0 && (
-                <span className="text-sm text-gray-500 line-through">
-                  {product.price.toFixed(2)} ج.م
-                </span>
-              )}
-              <span className="text-lg font-bold text-primary-600">
-                {finalPrice.toFixed(2)} ج.م
-              </span>
-            </div>
-            {product.rating > 0 && (
-              <div className="flex items-center space-x-1 space-x-reverse">
-                <span className="text-yellow-500">⭐</span>
-                <span className="text-sm text-gray-600">{product.rating.toFixed(1)}</span>
+        <div className="p-5">
+          <p className="text-xs text-gray-500 mb-1 font-medium uppercase">{product.brand?.nameAr || product.brand?.name}</p>
+          <h3 className="font-bold text-gray-900 mb-3 line-clamp-2 text-lg leading-tight">{product.nameAr}</h3>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <div className="flex flex-col">
+                {product.discount > 0 ? (
+                  <>
+                    <span className="text-2xl font-bold text-primary-600">
+                      {finalPrice.toFixed(2)} ج.م
+                    </span>
+                    <div className="flex items-center gap-2 mt-1">
+                      <span className="text-sm text-gray-500 line-through">
+                        {product.price.toFixed(2)} ج.م
+                      </span>
+                      <span className="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded font-semibold">
+                        وفر {savings} ج.م
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <span className="text-2xl font-bold text-primary-600">
+                    {finalPrice.toFixed(2)} ج.م
+                  </span>
+                )}
               </div>
-            )}
+              {product.rating > 0 && (
+                <div className="flex items-center gap-1 bg-yellow-50 px-2 py-1 rounded">
+                  <span className="text-yellow-500">⭐</span>
+                  <span className="text-sm font-semibold text-gray-700">{product.rating.toFixed(1)}</span>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </motion.div>

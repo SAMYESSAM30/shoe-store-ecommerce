@@ -24,18 +24,24 @@ const Navbar = () => {
     <motion.nav
       initial={{ y: -100 }}
       animate={{ y: 0 }}
-      className="bg-white shadow-lg sticky top-0 z-50"
+      className="bg-white shadow-md sticky top-0 z-50 border-b border-gray-100"
     >
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-20">
           {/* Logo */}
           <Link to="/" className="flex items-center space-x-2 space-x-reverse">
             <motion.div
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.9 }}
-              className="text-3xl font-bold bg-gradient-to-r from-primary-600 to-primary-400 bg-clip-text text-transparent"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              className="flex items-center gap-2"
             >
-              👟 متجر الأحذية
+              <div className="text-4xl">👟</div>
+              <div>
+                <div className="text-2xl font-bold bg-gradient-to-r from-primary-600 to-primary-400 bg-clip-text text-transparent">
+                  متجر الأحذية
+                </div>
+                <div className="text-xs text-gray-500 -mt-1">Shoe Store</div>
+              </div>
             </motion.div>
           </Link>
 

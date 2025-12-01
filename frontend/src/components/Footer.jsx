@@ -3,15 +3,22 @@ import { FiFacebook, FiInstagram, FiTwitter, FiMail, FiPhone } from 'react-icons
 
 const Footer = () => {
   return (
-    <footer className="bg-gray-900 text-white mt-auto">
+    <footer className="bg-gray-900 text-white mt-auto border-t-4 border-primary-600">
       <div className="container mx-auto px-4 py-12">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* About */}
           <div>
-            <h3 className="text-xl font-bold mb-4">👟 متجر الأحذية</h3>
-            <p className="text-gray-400">
-              متجرك المفضل لشراء أحدث صيحات الأحذية بأسعار تنافسية في مصر
+            <h3 className="text-2xl font-bold mb-4 flex items-center gap-2">
+              <span className="text-3xl">👟</span>
+              <span>متجر الأحذية</span>
+            </h3>
+            <p className="text-gray-400 leading-relaxed mb-4">
+              متجرك المفضل لشراء أحدث صيحات الأحذية بأسعار تنافسية في مصر. جودة عالية وتوصيل سريع.
             </p>
+            <div className="flex items-center gap-2 text-sm text-gray-400">
+              <span>✅</span>
+              <span>منتجات أصلية 100%</span>
+            </div>
           </div>
 
           {/* Quick Links */}
